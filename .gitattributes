@@ -1,0 +1,4 @@
+# Keep upstream legal notices byte-for-byte, including their original spacing.
+Resources/ThirdParty/*/LICENSE* -whitespace
+Resources/ThirdParty/*/COPYING* -whitespace
+Resources/ThirdParty/*/NOTICE* -whitespace
