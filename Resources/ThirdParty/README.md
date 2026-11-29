@@ -15,10 +15,11 @@ in this build; the upstream configuration does not enable GPL or nonfree code.
 ## Corresponding source and rebuilding
 
 The software download is accompanied by
-`LinkDesk-v0.2.0-third-party-sources.zip` on the same release pages:
+`LinkDesk-v0.2.0-third-party-sources.zip` on the same GitHub release page as the application:
 
 - https://github.com/windowssr/LinkDesk/releases/tag/v0.2.0
-- https://gitee.com/windowssr/LinkDesk/releases
+
+The LinkDesk source and version tag are also mirrored at https://gitee.com/windowssr/LinkDesk .
 
 That archive contains the complete, unmodified source archives for scrcpy,
 FFmpeg, SDL, libusb, dav1d and zlib, plus `sources.json` with exact URLs,

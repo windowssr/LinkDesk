@@ -24,7 +24,7 @@
 
 ### 下载安装
 
-从 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/latest) 或 [Gitee Release](https://gitee.com/windowssr/LinkDesk/releases) 下载 `LinkDesk-v0.2.0-macos-arm64.zip`。解压后将 `LinkDesk.app` 拖入「应用程序」，启动后从菜单栏或屏幕边缘的绿色窄条打开功能。
+从 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/latest) 下载 `LinkDesk-v0.2.0-macos-arm64.zip`。解压后将 `LinkDesk.app` 拖入「应用程序」，启动后从菜单栏或屏幕边缘的绿色窄条打开功能。Gitee 镜像同步源码与版本标签，软件附件目前托管于 GitHub Release。
 
 当前版本的后端使用 `/usr/bin/python3`。如果电脑尚未安装 Apple Command Line Tools，请先在终端运行 `xcode-select --install` 完成安装；无需完整 Xcode，也无需编译本项目。
 

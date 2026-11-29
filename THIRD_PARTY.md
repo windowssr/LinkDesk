@@ -15,7 +15,7 @@
 
 官方 macOS 静态版还使用 FFmpeg 9.0.2（LGPL-2.1-or-later）、libusb 1.0.30（LGPL-2.1-or-later）、SDL 3.4.18（zlib）、dav1d 1.5.4（BSD-2-Clause）与 zlib 1.3.2（zlib）。FFmpeg 的上游配置没有启用 GPL 或 nonfree 选项。
 
-同一 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/tag/v0.2.0) / [Gitee Release](https://gitee.com/windowssr/LinkDesk/releases) 提供 `LinkDesk-v0.2.0-third-party-sources.zip`，包含 scrcpy 与上述库的完整对应源码；scrcpy 源码中保留了官方依赖与发行构建脚本。来源、固定版本和校验值见 [sources.json](Resources/ThirdParty/sources.json)，重新构建与替换说明见 [ThirdParty/README.md](Resources/ThirdParty/README.md)。
+同一 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/tag/v0.2.0) 提供 `LinkDesk-v0.2.0-third-party-sources.zip`，包含 scrcpy 与上述库的完整对应源码；scrcpy 源码中保留了官方依赖与发行构建脚本。来源、固定版本和校验值见 [sources.json](Resources/ThirdParty/sources.json)，重新构建与替换说明见 [ThirdParty/README.md](Resources/ThirdParty/README.md)。
 
 ## LocalSend v2 协议
 
