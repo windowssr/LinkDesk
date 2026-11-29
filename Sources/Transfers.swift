@@ -12,7 +12,7 @@ struct TransferQueueView: View {
                         .font(.system(size: 16, weight: .semibold))
                     Spacer()
                     if jobs.contains(where: { $0.status != "running" }) {
-                        Button("清除已结束") { model.action("/jobs/clear", [:]); model.transferNotice = nil }.buttonStyle(TextActionButton()).font(.system(size: 11))
+                        Button("清除已结束") { model.remote.jobs.removeAll { $0.status != "running" }; model.action("/jobs/clear", [:]); model.transferNotice = nil }.buttonStyle(TextActionButton()).font(.system(size: 11))
                     }
                 }
                 ForEach(Array(jobs.prefix(6).enumerated()), id: \.element.id) { index, job in

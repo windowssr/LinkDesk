@@ -2,3 +2,4 @@
 Resources/ThirdParty/*/LICENSE* -whitespace
 Resources/ThirdParty/*/COPYING* -whitespace
 Resources/ThirdParty/*/NOTICE* -whitespace
+android/licenses/*.txt -whitespace

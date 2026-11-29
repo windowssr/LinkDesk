@@ -15,3 +15,10 @@ __pycache__/
 tools/scrcpy-macos-*/
 *.log
 .screenshots-cache/
+.local/
+relay/node_modules/
+relay/data/
+android/.tools/
+android/build/
+*.keystore
+*.jks

@@ -1,0 +1,11 @@
+{
+  "description": "Public protocol interoperability fixture; not real credentials",
+  "pair": "00000000-0000-4000-8000-000000000001",
+  "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "macNonce": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+  "phoneNonce": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+  "macProof": "FCUMaKttXfxHineOwjVW-Yg40naIsW0CLYB6ZPDubZ8",
+  "phoneProof": "Aw5ZHXp207Wi2-L4mXQNrd_f1yt1RwXXN8-wrHp2418",
+  "macPacket": "AQAAAAAAAAAAgacMdg_6GRuyC-xkBE_5jVXErCeJY0rlaAT47f8LosKyPrc",
+  "phonePacket": "AQAAAAAAAAAAGRUvP9wiSRU8zPVb3CvE5EgO9osr8BTE0jXagGuEJ2wS"
+}

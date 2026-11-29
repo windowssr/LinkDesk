@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "${0:A:h}"
 /usr/bin/python3 tools/fetch-deps.py
-app="$PWD/build/LinkDesk.app"
+app="${LINKDESK_APP_PATH:-$PWD/build/LinkDesk.app}"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/backend" "$app/Contents/Resources/tools" .build-cache
 network="$app/Contents/Helpers/LinkDesk Network.app"
 mkdir -p "$network/Contents/MacOS"
@@ -17,7 +17,7 @@ fi
 cp Resources/NetworkInfo.plist "$network/Contents/Info.plist"
 xcrun swiftc -swift-version 5 -parse-as-library -O -module-cache-path "$PWD/.build-cache" \
   -target arm64-apple-macos14.0 -framework AppKit -framework SwiftUI -framework Vision \
-  -framework ScreenCaptureKit -framework CoreImage \
+  -framework ScreenCaptureKit -framework CoreImage -framework CryptoKit -framework Security \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$PWD/Resources/Info.plist" \
   Sources/*.swift -o "$app/Contents/MacOS/LinkDesk"
 cp backend/*.py "$app/Contents/Resources/backend/"

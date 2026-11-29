@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import Combine
 
 let ink = Color(red: 0.12, green: 0.19, blue: 0.21)
 let accent = Color(red: 0.04, green: 0.48, blue: 0.42)
@@ -83,6 +84,8 @@ struct NavigationFeedback {
 }
 
 @MainActor final class DeskModel: ObservableObject {
+    let remote = RemoteManager()
+    private var remoteChanges: AnyCancellable?
     @Published var state = ServiceState()
     @Published var tab = 0
     @Published var selectedDevice = ""
@@ -111,10 +114,24 @@ struct NavigationFeedback {
     var preferredPhones: [Phone] { (connectionMode == 1 ? state.wireless : state.usb).filter { $0.status == "device" } }
     var activePhone: Phone? { preferredPhones.first { $0.id == selectedDevice } ?? preferredPhones.first }
     var selectedPhoneID: String { activePhone?.id ?? "" }
-    var transferJobs: [Job] { state.jobs.filter { $0.kind == "transfer" } }
+    var transferJobs: [Job] { remote.jobs + state.jobs.filter { $0.kind == "transfer" } }
     var runningTransfers: Int { transferJobs.filter { $0.status == "running" }.count }
 
     func start() {
+        remote.onChange = { [weak self] in
+            guard let self else { return }
+            self.objectWillChange.send()
+            if let job = self.remote.jobs.first(where: { $0.status != "running" && self.seenJobStates[$0.id] != $0.status }) {
+                self.seenJobStates[job.id] = job.status; self.transferNotice = job
+            }
+        }
+        remoteChanges = remote.objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in
+            guard let self else { return }; self.objectWillChange.send()
+            if self.remote.connected && (self.recipient.isEmpty || self.connectionMode == 2) { self.recipient = "remote:phone" }
+            if !self.remote.connected && self.recipient == "remote:phone" { self.recipient = "" }
+            NSApp.dockTile.badgeLabel = self.runningTransfers > 0 ? String(self.runningTransfers) : nil
+        }
+        remote.start()
         guard let resources = Bundle.main.resourceURL else { return }
         let process = Process()
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("LinkDesk")
@@ -198,9 +215,9 @@ struct NavigationFeedback {
             }
             NSApp.dockTile.badgeLabel = runningTransfers > 0 ? String(runningTransfers) : nil
             if (!state.wirelessServices.isEmpty || !state.wireless.isEmpty) && message.hasPrefix("局域网自动发现暂不可用") { message = "" }
-            if state.usb.isEmpty && state.wireless.contains(where: { $0.status == "device" }) { connectionMode = 1 }
+            if connectionMode != 2 && state.usb.isEmpty && state.wireless.contains(where: { $0.status == "device" }) { connectionMode = 1 }
             if !preferredPhones.contains(where: { $0.id == selectedDevice }) { selectedDevice = preferredPhones.first?.id ?? "" }
-            if recipient.isEmpty || recipient == "adb:" + oldID, let phone = activePhone { recipient = "adb:" + phone.id }
+            if connectionMode != 2 && (recipient.isEmpty || recipient == "adb:" + oldID), let phone = activePhone { recipient = "adb:" + phone.id }
             if recipient.hasPrefix("adb:") && !connectedPhones.contains(where: { "adb:" + $0.id == recipient }) { recipient = "" }
             if changed && tab == 1 { await loadFiles() }
         } catch {
@@ -210,7 +227,8 @@ struct NavigationFeedback {
     func selectConnectionMode() {
         UserDefaults.standard.set(connectionMode, forKey: "connectionMode")
         selectedDevice = preferredPhones.first?.id ?? ""
-        if let phone = activePhone { recipient = "adb:" + phone.id }
+        if connectionMode == 2 { recipient = remote.connected ? "remote:phone" : "" }
+        else if let phone = activePhone { recipient = "adb:" + phone.id }
         if connectionMode == 1 && state.pairing.status == "idle" && state.wireless.isEmpty { startWirelessQR() }
     }
     func startWirelessQR() {
@@ -239,6 +257,7 @@ struct NavigationFeedback {
         }
     }
     func mirror() {
+        if connectionMode == 2 || (activePhone == nil && remote.connected) { remote.showMirror(); return }
         guard !selectedPhoneID.isEmpty else { tab = 0; error = "请先通过 USB 或无线调试连接手机。"; coordinator?.showMain(); return }
         if state.mirroring.contains(selectedPhoneID), let mirror = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "local.linkdesk.mirror" }) {
             mirror.activate(options: [.activateAllWindows])
@@ -292,14 +311,17 @@ struct NavigationFeedback {
         panel.prompt = "发送"
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        guard panel.runModal() == .OK else { return }
-        coordinator?.showMain()
-        send(panel.urls)
+        panel.begin { [weak self] response in
+            guard response == .OK else { return }
+            Task { @MainActor in self?.coordinator?.showMain(); self?.send(panel.urls) }
+        }
     }
     func send(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
-        let target = recipient.isEmpty ? (activePhone.map { "adb:" + $0.id } ?? "") : recipient
-        if target.hasPrefix("adb:") {
+        let target = recipient.isEmpty ? (connectionMode == 2 ? "remote:phone" : (activePhone.map { "adb:" + $0.id } ?? "")) : recipient
+        if target == "remote:phone" {
+            tab = 1; transferScrollRequest += 1; remote.files.send(urls)
+        } else if target.hasPrefix("adb:") {
             action("/send-usb", ["device": String(target.dropFirst(4)), "paths": urls.map(\.path)])
         } else if target.hasPrefix("lan:") {
             action("/send-lan", ["peer": String(target.dropFirst(4)), "paths": urls.map(\.path)])
@@ -326,11 +348,14 @@ struct NavigationFeedback {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-        guard panel.runModal() == .OK, let dest = panel.url else { return }
-        coordinator?.showMain()
-        action("/pull-usb", ["device": selectedPhoneID, "path": file.id, "destination": dest.path])
+        let device = selectedPhoneID
+        panel.begin { [weak self] response in
+            guard response == .OK, let dest = panel.url else { return }
+            Task { @MainActor in self?.coordinator?.showMain(); self?.action("/pull-usb", ["device": device, "path": file.id, "destination": dest.path]) }
+        }
     }
     func quit() {
+        remote.stop()
         timer?.invalidate()
         let owned = service
         service = nil
@@ -392,13 +417,13 @@ struct MainView: View {
                 }
                 Spacer()
                 HStack(spacing: 7) {
-                    Circle().fill(model.activePhone == nil ? Color.gray.opacity(0.5) : accent).frame(width: 7, height: 7)
-                    Text(model.activePhone.map { $0.connectionLabel + " 已连接" } ?? "等待手机连接").font(.system(size: 12))
+                    Circle().fill(model.activePhone == nil && !model.remote.connected ? Color.gray.opacity(0.5) : accent).frame(width: 7, height: 7)
+                    Text(model.remote.connected && model.connectionMode == 2 ? model.remote.route : (model.activePhone.map { $0.connectionLabel + " 已连接" } ?? "等待手机连接")).font(.system(size: 12))
                 }.foregroundStyle(.secondary).padding(.bottom, 14)
                 Button { model.coordinator?.toggleLauncher() } label: {
                     Label("快捷启动条", systemImage: "rectangle.bottomthird.inset.filled")
                 }.buttonStyle(QuietButton())
-                Text("本地连接 · 简单一点").font(.system(size: 10)).foregroundStyle(.tertiary).padding(.top, 15).padding(.bottom, 22)
+                Text("随时连接 · 简单一点").font(.system(size: 10)).foregroundStyle(.tertiary).padding(.top, 15).padding(.bottom, 22)
             }.padding(.horizontal, 18).frame(width: 200).background(Color(red: 0.945, green: 0.96, blue: 0.95))
             ScrollViewReader { proxy in
             ScrollView {
@@ -406,7 +431,7 @@ struct MainView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 7) {
                             Text(names[model.tab]).font(.system(size: 28, weight: .bold))
-                            Text(["插线，或通过 Wi-Fi 轻松连接。", "文件来回，不用绕路。", "把透明框移到二维码上，即可识别。"][model.tab])
+                            Text([model.connectionMode == 2 ? "局域网优先，跨网络自动转接。" : "插线，或通过 Wi-Fi 轻松连接。", "文件来回，不用绕路。", "把透明框移到二维码上，即可识别。"][model.tab])
                                 .font(.system(size: 13)).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -468,10 +493,12 @@ struct MainView: View {
         VStack(spacing: 18) {
             Picker("连接方式", selection: $model.connectionMode) {
                 Text("USB 数据线").tag(0)
-                Text("Wi-Fi 无线连接").tag(1)
+                Text("Wi-Fi 调试").tag(1)
+                Text("远程 / 自动").tag(2)
             }.pickerStyle(.segmented).onChange(of: model.connectionMode) { model.selectConnectionMode() }
+            if model.connectionMode == 2 { RemoteConnectionCard(remote: model.remote) }
             if model.connectionMode == 1 { WirelessConnectionCard(model: model) }
-            if model.connectionMode == 0 || model.activePhone != nil {
+            if model.connectionMode != 2 && (model.connectionMode == 0 || model.activePhone != nil) {
             Card {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 18) {
@@ -515,12 +542,12 @@ struct MainView: View {
             }
             }
             if !model.state.usbError.isEmpty { Text(model.state.usbError).font(.caption).foregroundStyle(.orange).textSelection(.enabled) }
-            HStack(spacing: 8) {
+            if model.connectionMode != 2 { HStack(spacing: 8) {
                 Image(systemName: "wifi").foregroundStyle(accent)
                 Text("无线调试配对后可直接投屏和传文件；只传文件也可在手机使用 LocalSend。").font(.system(size: 12)).foregroundStyle(.secondary)
                 Spacer()
                 Button("下载 LocalSend ↗") { NSWorkspace.shared.open(URL(string: "https://localsend.org/download")!) }.buttonStyle(TextActionButton())
-            }.padding(.horizontal, 3)
+            }.padding(.horizontal, 3) }
         }
     }
     func step(_ n: String, _ title: String, _ detail: String) -> some View {
@@ -535,6 +562,7 @@ struct MainView: View {
     var transfers: some View {
         VStack(spacing: 18) {
             if !model.transferJobs.isEmpty { TransferQueueView(model: model) }
+            if model.remote.paired { RemotePhoneFilesCard(remote: model.remote) }
             Card {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
@@ -544,11 +572,12 @@ struct MainView: View {
                     }
                     Picker("接收设备", selection: $model.recipient) {
                         Text("选择设备").tag("")
+                        if model.remote.connected { Text("\(model.remote.phoneName) · \(model.remote.route)").tag("remote:phone") }
                         ForEach(model.connectedPhones) { Text("\($0.name) · \($0.connectionLabel)").tag("adb:" + $0.id) }
                         ForEach(model.state.peers) { Text("\($0.name) · Wi-Fi").tag("lan:" + $0.id) }
                     }.pickerStyle(.menu)
                     Button { model.chooseAndSend() } label: { Label("选择文件并发送", systemImage: "plus") }.buttonStyle(FilledButton())
-                    Text(model.recipient.hasPrefix("lan:") ? "对方在 LocalSend 中确认后开始发送。" : "发送到手机的 Download 文件夹，自动避免覆盖同名文件。USB 和已配对的无线调试均支持。")
+                    Text(model.recipient == "remote:phone" ? "加密发送到手机 Download/LinkDesk，按可用网络自动切换线路。" : model.recipient.hasPrefix("lan:") ? "对方在 LocalSend 中确认后开始发送。" : "发送到手机的 Download 文件夹，自动避免覆盖同名文件。USB 和已配对的无线调试均支持。")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
@@ -806,7 +835,7 @@ final class FloatingPanel: NSPanel {
             Task { @MainActor in
                 for _ in 0..<20 {
                     guard widgetActionRevision == revision else { return }
-                    if model.ready, model.activePhone != nil { model.mirror(); return }
+                    if model.remote.connected || (model.ready && model.activePhone != nil) { model.mirror(); return }
                     try? await Task.sleep(nanoseconds: 500_000_000)
                 }
                 guard widgetActionRevision == revision else { return }
@@ -855,8 +884,8 @@ final class FloatingPanel: NSPanel {
     @objc func openScanner() { scanner.open() }
     @objc func about() {
         let alert = NSAlert()
-        alert.messageText = "LinkDesk 0.2"
-        alert.informativeText = "安卓手机的桌面工具箱\nUSB / Wi-Fi 投屏 · 文件互传 · 动态扫码框\n\n投屏：scrcpy 5.0.1（Apache 2.0）\n无线互传：兼容 LocalSend v2 协议\n扫码：Apple Vision / ScreenCaptureKit\n\n本机开发版，尚未公证分发。"
+        alert.messageText = "LinkDesk 0.3 开发版"
+        alert.informativeText = "安卓手机的桌面工具箱\nUSB / Wi-Fi 投屏 · 公网远程连接 · 文件互传 · 动态扫码框\n\n投屏：scrcpy 5.0.1（Apache 2.0）\n无线互传：兼容 LocalSend v2 协议\n扫码：Apple Vision / ScreenCaptureKit\n\n本机开发版，尚未公证分发。"
         alert.runModal()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -872,6 +901,9 @@ final class FloatingPanel: NSPanel {
 #if !SCREENSHOT_EXPORT
 @main struct LinkDeskApp {
     @MainActor static func main() {
+        if let index = CommandLine.arguments.firstIndex(of: "--configure-remote"), CommandLine.arguments.count > index + 1 {
+            do { try RemoteStore.configure(CommandLine.arguments[index + 1]); UserDefaults.standard.set(2, forKey: "connectionMode"); print("Remote server configuration saved to Keychain") } catch { fputs("Remote configuration failed\n", stderr); exit(1) }; return
+        }
         if CommandLine.arguments.contains("--capture-frame") { CaptureWorker.run() }
         if CommandLine.arguments.contains("--capture-worker-self-test") {
             do { try CaptureWorker.selfTest() } catch { fputs("Capture self-test failed: \(error)\n", stderr); exit(1) }; return

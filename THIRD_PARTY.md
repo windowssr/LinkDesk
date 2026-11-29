@@ -15,7 +15,7 @@
 
 官方 macOS 静态版还使用 FFmpeg 9.0.2（LGPL-2.1-or-later）、libusb 1.0.30（LGPL-2.1-or-later）、SDL 3.4.18（zlib）、dav1d 1.5.4（BSD-2-Clause）与 zlib 1.3.2（zlib）。FFmpeg 的上游配置没有启用 GPL 或 nonfree 选项。
 
-同一 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/tag/v0.2.0) 提供 `LinkDesk-v0.2.0-third-party-sources.zip`，包含 scrcpy 与上述库的完整对应源码；scrcpy 源码中保留了官方依赖与发行构建脚本。来源、固定版本和校验值见 [sources.json](Resources/ThirdParty/sources.json)，重新构建与替换说明见 [ThirdParty/README.md](Resources/ThirdParty/README.md)。
+每个二进制发行版在同一 [GitHub Release](https://github.com/windowssr/LinkDesk/releases) 提供 `LinkDesk-v版本号-third-party-sources.zip`，包含 scrcpy 与上述库的完整对应源码；scrcpy 源码中保留了官方依赖与发行构建脚本。请选择与安装包标签相同的源码附件。来源、固定版本和校验值见 [sources.json](Resources/ThirdParty/sources.json)，重新构建与替换说明见 [ThirdParty/README.md](Resources/ThirdParty/README.md)。
 
 ## LocalSend v2 协议
 
@@ -30,3 +30,11 @@
 ## 项目图标与文档配图
 
 应用图标由本项目的 `tools/make-icon.swift` 绘制。文档配图由项目 View 和演示数据离屏渲染，随自有代码采用 MIT 许可证。
+
+## 远程连接测试版新增组件
+
+- Node.js 24（MIT 及其随附许可），仅在独立转接容器中运行。
+- ws 8.23.1（MIT），版本与完整性见 `relay/package-lock.json`；完整许可保留在容器的 node_modules/ws/LICENSE。
+- Java-WebSocket 1.6.0（MIT）、SLF4J API 2.0.13（MIT）和 ZXing Core 3.5.4（Apache-2.0），仅用于安卓配套 App。版本、来源与 SHA-256 见 `android/dependencies.json`；原始许可见 `android/licenses/`，并随 APK 的 `assets/licenses/` 分发。
+
+Android SDK 构建工具只用于本机构建，不打包到应用安装包中。APK 自有代码继续采用项目 MIT 许可。

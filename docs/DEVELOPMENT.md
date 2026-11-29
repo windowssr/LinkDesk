@@ -8,11 +8,14 @@
 - `Native/MirrorWindow.m`：仅加载到应用自带的 scrcpy，处理投屏窗口置顶与取消置顶。
 - `Widgets/`：WidgetKit 中号桌面小组件，通过限定的 `linkdesk://` 操作唤起应用。
 - `backend/`：Python 标准库服务，处理 ADB、无线调试发现与配对、传输任务和 LocalSend v2 协议。
+- `android/`：安卓配套 App、扫码预览、后台连接服务、文件传输和原始第三方许可。
+- `relay/`：独立 Node.js / ws 转接服务与 Docker Compose 部署文件。
+- `protocol/`：Swift 与 Java 通用的公开加密测试向量。
 - `Resources/`：应用、助手、小组件的元数据和图标。
 - `tools/`：固定依赖下载、项目签名、图标与演示图生成脚本。
 - `tests/`：协议、传输、导航、置顶、无线发现和微信交接测试。
 
-主界面通过回环地址和每次启动生成的令牌访问后端。独立 ADB 服务避免占用或关闭用户已有的 ADB 服务。手机文件操作与控制必须建立在系统调试授权之上。
+主界面通过回环地址和每次启动生成的令牌访问后端。独立 ADB 服务避免占用或关闭用户已有的 ADB 服务。USB / Wi-Fi 调试操作基于系统调试授权；远程测试版使用独立配对与安卓无障碍权限，不开放公网 ADB。
 
 ## 构建
 
@@ -83,3 +86,14 @@ zsh tools/make-screenshots.sh
 发布二进制前运行 `python3 tools/prepare-third-party.py`，收集并校验对应源码和 ADB notices；提交发布输入后，运行 `python3 tools/package-release.py`。打包工具使用已有的 `build/LinkDesk.app`，向副本补充许可与构建信息，再签名、压缩并验证解压后的签名。它不会替换或重启正在使用的应用。修改程序源码后应先重新运行 `./build.sh`，再打包。
 
 产物位于 `build/releases/v版本号/`：Mac 应用 ZIP、第三方对应源码 ZIP 与 `SHA256SUMS.txt`。发布时应将这三个文件一起上传至相同 Release。当前发行使用项目开发签名，尚未经过 Developer ID 签名和 Apple 公证；安装说明应准确注明 Python 3 / Command Line Tools 要求。
+
+## 打包包含安卓与服务器的测试版
+
+先构建和提交发布输入，再构建一次安卓 APK，以记录干净提交的构建信息。`build/LinkDesk.app` 应对应相同源码的 Mac 构建。
+
+```sh
+python3 android/build.py
+python3 tools/package-release.py --release-tag v0.3.0-beta.1 --apk build/LinkDeskCompanion.apk --relay
+```
+
+输出目录为 `build/releases/v0.3.0-beta.1/`，包含 Mac ZIP、签名 APK、转接服务 ZIP、对应第三方源码 ZIP 与校验文件。转接包只使用明确的文件白名单，不含 `.env`、配对数据、证书、日志或运行缓存。测试版使用 GitHub prerelease 标记；后台长连接的未完成实机验收应在发布说明中注明。

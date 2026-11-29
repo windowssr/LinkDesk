@@ -10,19 +10,22 @@
 
 > 图片由应用的真实界面组件配合演示数据渲染，设备名、文件和传输进度均为示例。没有包含真实聊天、配对凭据或手机内容。
 
+> **v0.3.0-beta.1 公开测试版**：新增安卓配套 App、局域网优先与公网加密转接。[Mac 安装包](https://github.com/windowssr/LinkDesk/releases/download/v0.3.0-beta.1/LinkDesk-v0.3.0-beta.1-macos-arm64.zip) · [安卓 APK](https://github.com/windowssr/LinkDesk/releases/download/v0.3.0-beta.1/LinkDeskCompanion-v0.3.0-beta.1-android.apk) · [服务器转接包](https://github.com/windowssr/LinkDesk/releases/download/v0.3.0-beta.1/LinkDesk-v0.3.0-beta.1-relay.zip) · [版本说明](https://github.com/windowssr/LinkDesk/releases/tag/v0.3.0-beta.1)。手机后台长连接仍待完整实机验收，使用前请阅读 [远程连接说明](docs/REMOTE.md)。v0.2.0 稳定包继续提供。
+
 ## 能做什么
 
 - **安卓投屏与控制**：基于 scrcpy，支持 USB 和 Android 无线调试；可用键鼠操作，带返回、主页、最近任务和置顶按钮。
 - **双向传文件**：从 Mac 发送到手机 Download，浏览手机目录并保存到 Mac；显示进度、速度、成功或失败结果，失败可重试。
 - **透明取景扫码**：窗口外框保持清晰，中央区域透明；拖动顶栏对准二维码，拖动边框调整大小，识别时有扫描线和成功反馈。
 - **随手可用的入口**：菜单栏、macOS 桌面小组件、可贴靠屏幕四边的启动条。鼠标移入展开，移开约半秒收起。
-- **本地处理**：二维码识别使用 Apple Vision；手机控制通过 ADB；不需要注册 LinkDesk 账号或部署服务器。
+- **远程连接（测试版）**：配套 App 扫码配对；同网优先加密直连，跨网络通过自建服务器转接，带省流画面、导航和文件传输。
+- **本地功能免服务器**：二维码使用 Apple Vision 本机识别；USB / Wi-Fi 调试控制使用 ADB，无需 LinkDesk 账号。远程功能需要自行部署转接服务。
 
 ## 快速开始
 
 支持 **Apple Silicon Mac、macOS 14 或更新版本**。Intel Mac 暂未适配。安卓投屏使用 scrcpy；无线调试配对需要 Android 11 或更新版本。
 
-### 下载安装
+### 下载安装（稳定版）
 
 从 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/latest) 下载 `LinkDesk-v0.2.0-macos-arm64.zip`。解压后将 `LinkDesk.app` 拖入「应用程序」，启动后从菜单栏或屏幕边缘的绿色窄条打开功能。Gitee 镜像同步源码与版本标签，软件附件目前托管于 GitHub Release。
 
@@ -72,6 +75,12 @@ open build/LinkDesk.app
 
 部分路由器会拦截设备发现，部分手机也可能不广播连接入口。可在界面填入手机**无线调试主页**显示的 IP 和端口；主页连接端口与六位配对码弹窗的配对端口不同。已配对却连接被拒绝时，可关闭再打开手机的无线调试，使用刷新后的连接地址，无需反复删除配对。
 
+### 公网远程连接（v0.3.0-beta.1）
+
+下载本页上方的 Mac 测试版与安卓 APK，并部署对应的转接服务。Mac 在「远程 / 自动」中配置自己的服务器，手机用配套 App 扫描配对码。相同局域网且认证直连可用时优先直连，其他情况使用服务器；两种通道均由客户端加密。
+
+安卓端需要用户启用远程操作权限。后台常驻还需要允许后台电池运行，荣耀等系统可能需要单独允许后台活动。新增保活处理尚未完成这一轮实机验收，不能据此承诺所有机型后台不断连。安装步骤、当前限制和服务器部署见 [远程连接说明](docs/REMOTE.md)。
+
 ## 三个日常用法
 
 ### 1. 识别电脑屏幕上的二维码
@@ -111,7 +120,7 @@ USB 与已配对的 Wi-Fi 无线调试均支持双向传输，会避免直接覆
 ## 隐私与当前边界
 
 - 透明扫码仅在取景时读取对应屏幕区域，切换到其他应用时暂停；关闭扫码框时结束取景进程。使用 Apple Vision 本地识别。处理微信专用码时，需主动选择将图片发送到手机。
-- 已连接手机的文件访问与控制使用用户授权的 ADB。无需 root；调试授权可在安卓系统中撤销。
+- USB / Wi-Fi 调试通过用户授权的 ADB 访问手机；远程测试版使用配套 App，只能读取主动共享的文件，控制需要用户启用安卓远程操作权限。无需 root，授权和配对均可撤销。
 - Mac 下载文件默认保存在 `~/Downloads/LinkDesk`；运行日志、配对与服务数据位于 `~/Library/Application Support/LinkDesk`。
 - 本机控制接口仅绑定回环地址，使用每次启动生成的令牌；局域网文件接收包含确认步骤。
 - LinkDesk 是独立项目，未复制 LocalSend 的 Flutter 界面或应用代码，也不是 scrcpy、LocalSend 或微信的官方产品。
