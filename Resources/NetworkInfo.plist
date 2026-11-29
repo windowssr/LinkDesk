@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>LinkDesk 网络服务</string>
+<key>CFBundleDisplayName</key><string>LinkDesk 网络服务</string>
+<key>CFBundleIdentifier</key><string>local.linkdesk.network</string>
+<key>CFBundleExecutable</key><string>LinkDeskNetwork</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>LinkDesk 需要连接你已授权的安卓手机，以进行 Wi-Fi 配对、投屏和文件传输。</string>
+<key>NSBonjourServices</key><array><string>_adb-tls-pairing._tcp</string><string>_adb-tls-connect._tcp</string></array>
+</dict></plist>

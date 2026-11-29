@@ -1,0 +1,17 @@
+.build-cache/
+.downloads/
+build/
+__pycache__/
+*.partial
+.DS_Store
+.signing/
+.env
+.env.*
+!.env.example
+*.keychain-db
+*.p12
+*.pfx
+*.pem
+tools/scrcpy-macos-*/
+*.log
+.screenshots-cache/
