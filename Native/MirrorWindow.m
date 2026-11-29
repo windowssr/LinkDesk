@@ -30,7 +30,9 @@ __attribute__((constructor)) static void installLinkDeskWindowControl(void) {
                 NSInteger level = pinned.boolValue ? NSFloatingWindowLevel : NSNormalWindowLevel;
                 if (mirror.level != level) mirror.level = level;
                 if ([acknowledged isEqualToString:request]) return;
-                NSDictionary *state = @{@"request": request, @"pinned": @(mirror.level == NSFloatingWindowLevel),
+                // A C comparison boxes as an integer, which JSON encodes as
+                // 1/0. Use real Boolean objects for the cross-language reply.
+                NSDictionary *state = @{@"request": request, @"pinned": mirror.level == NSFloatingWindowLevel ? @YES : @NO,
                                         @"pid": @(NSProcessInfo.processInfo.processIdentifier)};
                 NSData *reply = [NSJSONSerialization dataWithJSONObject:state options:0 error:NULL];
                 NSString *statePath = [path stringByAppendingString:@".state"];

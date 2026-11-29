@@ -777,6 +777,23 @@ def write_mirror_control(path, command):
         staging.unlink(missing_ok=True)
 
 
+def mirror_pin_acknowledgement(control, process, request):
+    try:
+        state = json.loads(Path(str(control["path"]) + ".state").read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(state, dict) or state.get("request") != request or state.get("pid") != process.pid:
+        return None
+    pinned = state.get("pinned")
+    if isinstance(pinned, bool):
+        return pinned
+    # Mirrors already running during an upgrade may still have the old native
+    # bridge loaded. Only its exact 0/1 wire values are accepted and normalized.
+    if type(pinned) is int and pinned in (0, 1):
+        return bool(pinned)
+    return None
+
+
 def set_mirror_pinned(data):
     serial = str(data.get("device", ""))
     pinned = data.get("pinned")
@@ -797,13 +814,9 @@ def set_mirror_pinned(data):
         with LOCK:
             if MIRRORS.get(serial) is not process or process.poll() is not None:
                 raise ValueError("投屏窗口已关闭")
-            try:
-                state = json.loads(Path(str(control["path"]) + ".state").read_text())
-                if state.get("request") == request and state.get("pid") == process.pid and state.get("pinned") is pinned:
-                    control["pinned"] = pinned
-                    return {"ok": True, "pinned": pinned}
-            except (OSError, ValueError, AttributeError):
-                pass
+            if mirror_pin_acknowledgement(control, process, request) is pinned:
+                control["pinned"] = pinned
+                return {"ok": True, "pinned": pinned}
         time.sleep(0.05)
     raise ValueError("投屏窗口暂未响应置顶切换，请稍后重试")
 
@@ -811,13 +824,9 @@ def set_mirror_pinned(data):
 def mirror_session(serial, process):
     control = MIRROR_CONTROLS.get(serial)
     if control:
-        try:
-            state = json.loads(Path(str(control["path"]) + ".state").read_text())
-            if (state.get("request") == control.get("request") and state.get("pid") == process.pid
-                    and isinstance(state.get("pinned"), bool)):
-                control["pinned"] = state["pinned"]
-        except (OSError, ValueError, AttributeError):
-            pass
+        pinned = mirror_pin_acknowledgement(control, process, control.get("request"))
+        if pinned is not None:
+            control["pinned"] = pinned
     return {"id": serial, "pid": process.pid, "pinned": control.get("pinned", False) if control else False}
 
 

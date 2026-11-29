@@ -25,6 +25,10 @@ int main(void) {
             spinUntil(^BOOL {
                 NSData *reply = [NSData dataWithContentsOfFile:[path stringByAppendingString:@".state"]];
                 NSDictionary *state = reply ? [NSJSONSerialization JSONObjectWithData:reply options:0 error:NULL] : nil;
+                if (state && CFGetTypeID((__bridge CFTypeRef)state[@"pinned"]) != CFBooleanGetTypeID()) {
+                    fprintf(stderr, "FAIL: native pin acknowledgement must contain a JSON boolean, not a number\n");
+                    exit(1);
+                }
                 return [state[@"request"] isEqual:request] && [state[@"pinned"] isEqual:pinned]
                     && [state[@"pid"] intValue] == NSProcessInfo.processInfo.processIdentifier;
             });
@@ -36,7 +40,7 @@ int main(void) {
         [@"not JSON" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
         [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
         if (window.level != NSNormalWindowLevel) return 1;
-        puts("PASS: native bridge pins/unpins the same invisible window, acknowledges PID/request and ignores malformed input");
+        puts("PASS: native bridge pins/unpins the same invisible window, returns JSON booleans with PID/request and ignores malformed input");
     }
     return 0;
 }

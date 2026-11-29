@@ -47,13 +47,16 @@ build/LinkDesk.app/Contents/MacOS/LinkDesk --capture-worker-self-test
 ```sh
 python3 tests/navigation.py
 python3 tests/mirror_pin.py
+python3 tests/native_mirror.py
 python3 tests/mdns.py
 python3 tests/wireless.py
 python3 tests/transfers.py
 python3 tests/wechat.py
 ```
 
-上述测试使用隔离环境、模拟设备或本地协议端点。`tests/integration.py` 启动本地 HTTPS 端点；运行前退出正在运行的 LinkDesk，避免局域网接收端口冲突。
+上述测试使用隔离环境、模拟设备或本地协议端点。`native_mirror.py` 编译真实的原生置顶模块，在不可见的自有窗口上验证置顶、取消置顶和 JSON 布尔回执，不连接手机。后端兼容旧版模块返回的整数 `0/1`，并将它们归一为布尔值；外部置顶请求仍严格要求 `true/false`，回执必须匹配当前进程与请求。
+
+`tests/integration.py` 启动本地 HTTPS 端点；运行前退出正在运行的 LinkDesk，避免局域网接收端口冲突。
 
 `tests/integration.py --usb` 和 `tests/phone_roundtrip.py` 涉及真实手机，不应在没有用户准备好设备时运行。微信交接的模拟测试不代表完整实机兼容；不同微信版本的相册布局仍需人工验证。
 
