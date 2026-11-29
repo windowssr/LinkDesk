@@ -20,7 +20,19 @@
 
 ## 快速开始
 
-目前提供源码构建，目标是 **Apple Silicon Mac、macOS 14 或更新版本**。Intel Mac 暂未适配。安卓投屏使用 scrcpy；无线调试配对需要 Android 11 或更新版本。
+支持 **Apple Silicon Mac、macOS 14 或更新版本**。Intel Mac 暂未适配。安卓投屏使用 scrcpy；无线调试配对需要 Android 11 或更新版本。
+
+### 下载安装
+
+从 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/latest) 或 [Gitee Release](https://gitee.com/windowssr/LinkDesk/releases) 下载 `LinkDesk-v0.2.0-macos-arm64.zip`。解压后将 `LinkDesk.app` 拖入「应用程序」，启动后从菜单栏或屏幕边缘的绿色窄条打开功能。
+
+当前版本的后端使用 `/usr/bin/python3`。如果电脑尚未安装 Apple Command Line Tools，请先在终端运行 `xcode-select --install` 完成安装；无需完整 Xcode，也无需编译本项目。
+
+此版本使用项目开发签名，尚未经过 Apple 公证。首次打开如被系统拦截，可在确认下载来源后，按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 到「系统设置 → 隐私与安全性 → 仍要打开」授权此应用。Release 同时提供 `SHA256SUMS.txt` 校验文件。
+
+安装包使用 scrcpy，以及其静态链接的 FFmpeg（LGPL-2.1-or-later）、libusb 等组件；完整许可包含在应用的 `Contents/Resources/ThirdParty`。对应源码与上游构建脚本见同一 Release 的 `LinkDesk-v0.2.0-third-party-sources.zip`，详情见 [第三方说明](THIRD_PARTY.md)。
+
+### 从源码构建
 
 先安装 Apple Command Line Tools（包含 Swift、Clang 和 Python 3），不需要完整 Xcode：
 
@@ -39,7 +51,7 @@ open build/LinkDesk.app
 
 也可以从 [Gitee](https://gitee.com/windowssr/LinkDesk) 下载源码，或双击项目里的 `启动 LinkDesk.command`。首次构建会下载官方 scrcpy 5.0.1 ARM64 发行包，校验固定的 SHA-256 后再解压。后续构建复用本地依赖。
 
-构建脚本为当前项目生成独立的本地签名身份，用于保持应用身份稳定。私有签名文件只保存在被 Git 忽略的 `.signing/` 中，不能上传或分享。这是本机开发构建，尚未提供 Developer ID 签名、公证的安装包。
+构建脚本为当前项目生成独立的本地签名身份，用于保持应用身份稳定。私有签名文件只保存在被 Git 忽略的 `.signing/` 中，不能上传或分享。本地构建及当前 Release 均使用开发签名，尚未经过 Apple 公证。
 
 启动后从菜单栏的 LinkDesk 图标选择「打开 LinkDesk」。首次屏幕扫码时，按提示在系统设置中允许屏幕录制；无线连接和局域网互传需要允许本地网络访问。
 

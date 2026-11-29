@@ -11,7 +11,11 @@
 
 源码仓库不包含下载后的 scrcpy、scrcpy-server 或 ADB 二进制。`tools/fetch-deps.py` 在本地构建时从官方发行地址获取并校验它们。LinkDesk 未修改 scrcpy 的功能源码，额外的原生包装负责应用标识、图标和窗口置顶。
 
-如发布包含第三方二进制的安装包，应先收集对应版本全部组件的许可证与 notices。当前仓库发布范围为自有源码、文档及演示界面图片。
+当前 Release 随附第三方二进制，其许可与 notices 保存在应用的 `Contents/Resources/ThirdParty`，源码仓库中的原件位于 [Resources/ThirdParty](Resources/ThirdParty)。ADB 的官方 `NOTICE.txt` 已完整保留，并核对其发行包中的 ADB 与所用二进制一致。
+
+官方 macOS 静态版还使用 FFmpeg 9.0.2（LGPL-2.1-or-later）、libusb 1.0.30（LGPL-2.1-or-later）、SDL 3.4.18（zlib）、dav1d 1.5.4（BSD-2-Clause）与 zlib 1.3.2（zlib）。FFmpeg 的上游配置没有启用 GPL 或 nonfree 选项。
+
+同一 [GitHub Release](https://github.com/windowssr/LinkDesk/releases/tag/v0.2.0) / [Gitee Release](https://gitee.com/windowssr/LinkDesk/releases) 提供 `LinkDesk-v0.2.0-third-party-sources.zip`，包含 scrcpy 与上述库的完整对应源码；scrcpy 源码中保留了官方依赖与发行构建脚本。来源、固定版本和校验值见 [sources.json](Resources/ThirdParty/sources.json)，重新构建与替换说明见 [ThirdParty/README.md](Resources/ThirdParty/README.md)。
 
 ## LocalSend v2 协议
 

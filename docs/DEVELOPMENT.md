@@ -78,4 +78,8 @@ zsh tools/make-screenshots.sh
 
 ## 许可与发布
 
-自有代码为 MIT；第三方工具不收入源码仓库，构建时获取官方版本。若后续分发包含二进制的安装包，需要同时整理所有第三方依赖的许可证与 notices，并单独处理正式签名和公证。
+自有代码为 MIT；第三方工具不收入源码仓库，构建时获取官方版本。对应许可、notices 和固定来源清单位于 `Resources/ThirdParty`。
+
+发布二进制前运行 `python3 tools/prepare-third-party.py`，收集并校验对应源码和 ADB notices；提交发布输入后，运行 `python3 tools/package-release.py`。打包工具使用已有的 `build/LinkDesk.app`，向副本补充许可与构建信息，再签名、压缩并验证解压后的签名。它不会替换或重启正在使用的应用。修改程序源码后应先重新运行 `./build.sh`，再打包。
+
+产物位于 `build/releases/v版本号/`：Mac 应用 ZIP、第三方对应源码 ZIP 与 `SHA256SUMS.txt`。发布时应将这三个文件一起上传至相同 Release。当前发行使用项目开发签名，尚未经过 Developer ID 签名和 Apple 公证；安装说明应准确注明 Python 3 / Command Line Tools 要求。

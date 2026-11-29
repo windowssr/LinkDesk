@@ -21,6 +21,10 @@ xcrun swiftc -swift-version 5 -parse-as-library -O -module-cache-path "$PWD/.bui
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$PWD/Resources/Info.plist" \
   Sources/*.swift -o "$app/Contents/MacOS/LinkDesk"
 cp backend/*.py "$app/Contents/Resources/backend/"
+if [[ -d Resources/ThirdParty ]]; then
+  cp -R Resources/ThirdParty "$app/Contents/Resources/"
+fi
+cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
 cp tools/scrcpy-macos-aarch64-v5.0.1/{scrcpy,adb,scrcpy-server,LICENSE,scrcpy.png,disconnected.png} "$app/Contents/Resources/tools/"
 mirror="$app/Contents/Resources/tools/LinkDesk Mirror.app"
 mkdir -p "$mirror/Contents/MacOS" "$mirror/Contents/Resources" "$mirror/Contents/Frameworks"
